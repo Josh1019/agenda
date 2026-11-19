@@ -57,6 +57,17 @@
       });
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    /** Lista tipo "ticker": conserva las entradas existentes y solo anima las nuevas */
+    ticker(box, items, keyFn, htmlFn) {
+      const keys = items.map(keyFn);
+      const existing = new Map([...box.children].map((el) => [el.dataset.key, el]));
+      [...box.children].forEach((el) => { if (!keys.includes(el.dataset.key)) el.remove(); });
+      items.forEach((it, i) => {
+        let el = existing.get(keys[i]);
+        if (!el) { const tmp = document.createElement('div'); tmp.innerHTML = htmlFn(it).trim(); el = tmp.firstChild; el.dataset.key = keys[i]; }
+        if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+      });
+    },
     connect
   };
 

@@ -1,6 +1,7 @@
 /**
  * Compila Overlay Studio en un solo archivo ejecutable por sistema operativo.
- * Uso:  bun scripts/build.js            (todas las plataformas)
+ * Uso:  bun scripts/build.js            (Windows)
+ *       bun scripts/build.js all        (todas las plataformas)
  *       bun scripts/build.js windows    (solo una)
  * Resultado en la carpeta dist/
  */
@@ -35,14 +36,19 @@ const TARGETS = {
   'mac-intel': ['bun-darwin-x64', 'OverlayStudio-Mac-Intel'],
   linux: ['bun-linux-x64', 'OverlayStudio-Linux'],
 };
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(TARGETS);
+const args = process.argv.slice(2);
+const wanted = args.includes('all') ? Object.keys(TARGETS) : args.length ? args : ['windows'];
+const VERSION = require(path.join(ROOT, 'package.json')).version;
 fs.mkdirSync(DIST, { recursive: true });
 try {
   for (const k of wanted) {
     const [target, out] = TARGETS[k] || [];
     if (!target) { console.error('Plataforma desconocida:', k); continue; }
     console.log(`\n→ ${k} (${target})`);
-    execSync(`bun build "${path.join(ROOT, 'server.js')}" --compile --minify --target=${target} --outfile "${path.join(DIST, out)}"`, { stdio: 'inherit', cwd: ROOT });
+    const winFlags = k === 'windows' && process.platform === 'win32' // Bun solo permite icono/metadatos compilando en Windows
+      ? ` --windows-icon="${path.join(ROOT, 'assets', 'icon.ico')}" --windows-title="Overlay Studio" --windows-description="Overlay Studio - Premiacion, Confesiones y Baul para OBS y TikTok LIVE" --windows-version="${VERSION}.0" --windows-publisher="Overlay Studio"`
+      : '';
+    execSync(`bun build "${path.join(ROOT, 'server.js')}" --compile --minify --target=${target}${winFlags} --outfile "${path.join(DIST, out)}"`, { stdio: 'inherit', cwd: ROOT });
   }
 } finally {
   fs.rmSync(GEN, { force: true }); // en desarrollo se sigue usando la carpeta public/

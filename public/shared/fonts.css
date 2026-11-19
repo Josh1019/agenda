@@ -1,0 +1,10 @@
+/* Tipografías incluidas en el programa (funcionan sin internet) */
+@font-face { font-family: 'Outfit'; src: url('/fonts/outfit.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-600.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: block; }
+@font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-800.woff2') format('woff2'); font-weight: 800; font-style: normal; font-display: block; }
+@font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-900.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-600-italic.woff2') format('woff2'); font-weight: 400 900; font-style: italic; font-display: block; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jbmono-500.woff2') format('woff2'); font-weight: 400 500; font-display: block; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jbmono-600.woff2') format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jbmono-700.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jbmono-800.woff2') format('woff2'); font-weight: 800 900; font-display: block; }

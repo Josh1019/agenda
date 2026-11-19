@@ -272,10 +272,16 @@ function renderVote(cat, catChanged) {
         <div class="track"><div class="fill"></div><div class="name">${esc(x.name)}</div><div class="votes"><span class="v" data-v="0">0</span><span class="pct"></span></div></div>
       </div>`).join('');
     rowsCat = cat.id;
+    race.querySelectorAll('.row.enter').forEach((r) => r.addEventListener('animationend', (e) => { if (e.animationName === 'rowIn') r.classList.remove('enter'); }, { once: false }));
   }
-  OS.flip(race, () => {
-    sorted.forEach((x) => { const r = race.querySelector(`[data-id="${x.id}"]`); if (r) race.appendChild(r); });
-  });
+  // Reordenar solo si cambió el orden (mover nodos reinicia sus animaciones CSS)
+  const curOrder = [...race.children].map((r) => r.dataset.id).join('|');
+  if (curOrder !== sorted.map((x) => x.id).join('|')) {
+    race.querySelectorAll('.row.enter').forEach((r) => r.classList.remove('enter'));
+    OS.flip(race, () => {
+      sorted.forEach((x) => { const r = race.querySelector(`[data-id="${x.id}"]`); if (r) race.appendChild(r); });
+    });
+  }
   sorted.forEach((x, i) => {
     const r = race.querySelector(`[data-id="${x.id}"]`); if (!r) return;
     r.querySelector('.rank').textContent = i + 1;
@@ -294,7 +300,7 @@ function renderTicker() {
   const t = $('#ticker'); const items = (S.awards.recent || []).slice(0, 5);
   const key = items.map((x) => x.t + x.user).join();
   if (t.dataset.k === key) return; t.dataset.k = key;
-  t.innerHTML = items.map((x) => `<div class="tick">${avatarHTML(x.avatar, x.user)}<span><b>${esc(x.user)}</b> → ${esc(x.nominee)}</span><span class="amt">+${fmtNum(x.amount)}</span></div>`).join('');
+  OS.ticker(t, items, (x) => x.t + ':' + x.user, (x) => `<div class="tick">${avatarHTML(x.avatar, x.user)}<span><b>${esc(x.user)}</b> → ${esc(x.nominee)}</span><span class="amt">+${fmtNum(x.amount)}</span></div>`);
 }
 
 function renderNoms(cat) {

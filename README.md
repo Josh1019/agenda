@@ -3,26 +3,30 @@
 Controlador + overlays para **OBS**, conectados en tiempo real al **LIVE de TikTok**
 (comentarios, tap-taps, regalos, follows y shares). Todo el estado se guarda en disco.
 
-## Uso rápido (sin instalar nada)
+## Uso en Windows (sin instalar nada)
 
-Descarga **un solo archivo** según tu computadora y haz doble clic:
+1. Descomprime `OverlayStudio-Windows.zip` (clic derecho → *Extraer todo*). **No lo abras desde dentro del zip.**
+2. Doble clic en **`OverlayStudio-Windows.exe`**.
+3. Se abre una ventana negra (**no la cierres**: es el programa) y el controlador aparece solo en el navegador.
 
-| Sistema | Archivo |
-|---|---|
-| Windows | `OverlayStudio-Windows.exe` |
-| Mac (M1/M2/M3/M4) | `OverlayStudio-Mac-AppleSilicon` |
-| Mac (Intel) | `OverlayStudio-Mac-Intel` |
-| Linux | `OverlayStudio-Linux` |
+Primera vez:
+- Si sale **"Windows protegió su PC"** → *Más información* → *Ejecutar de todas formas* (pasa con cualquier programa sin firma digital).
+- Si el **Firewall de Windows** pregunta, pulsa *Permitir* (solo hace falta para controlar desde el celular).
 
-- Se abre una ventana negra (**no la cierres**: es el programa) y el controlador aparece en el navegador.
-- Junto al archivo se crea la carpeta `OverlayStudio-datos` con todo lo guardado (categorías, fotos, progreso). Para llevarte tu configuración a otra PC, copia el programa **junto con esa carpeta**.
-- **Windows:** si sale "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas*.
-- **Mac:** la primera vez haz clic derecho → *Abrir* → *Abrir*. Si dice que está dañado, en Terminal: `xattr -cr ~/Downloads/OverlayStudio-Mac-*` y vuelve a abrirlo.
-- **Celular / tablet:** no pueden ejecutar el programa, pero sí **controlarlo**: con el programa abierto en la PC, abre en el celular la dirección de *OBS y respaldo → Controlar desde el celular* (misma WiFi).
+Datos:
+- Junto al .exe se crea la carpeta `OverlayStudio-datos` con todo lo guardado (categorías, fotos, progreso).
+  Para llevarte tu configuración a otra PC copia el .exe **junto con esa carpeta**, o usa *OBS y respaldo → Exportar*.
+- Si abres el programa dos veces, no pasa nada: solo abre el controlador que ya está funcionando.
+- Si el puerto 3000 está ocupado por otro programa, usa el 3001 (la ventana negra muestra las direcciones correctas).
 
-### Cómo generar los ejecutables
-- Automático: en GitHub → *Actions* → **Compilar ejecutables** → *Run workflow* (o crea un tag `v1.0.0` para publicar una versión con los archivos).
-- Manual: instala [Bun](https://bun.sh) y ejecuta `bun install && bun run build`. Quedan en `dist/`.
+Celular / tablet: no ejecutan el programa, pero sí pueden **controlarlo**: con el programa abierto en la PC,
+abre en el celular la dirección que aparece en *OBS y respaldo → Controlar desde el celular* (misma WiFi).
+
+### Cómo generar el ejecutable
+- Automático (con icono): en GitHub → *Actions* → **Compilar para Windows** → *Run workflow*.
+  Al terminar, descarga el zip en *Artifacts*. Si creas un tag `v1.0.1`, se publica como versión descargable.
+- Manual: instala [Bun](https://bun.sh) y ejecuta `bun install && bun run build`. Queda en `dist/`.
+  (`bun scripts/build.js all` genera también Mac y Linux.)
 
 ## Uso para desarrollo (con Node.js)
 

@@ -162,7 +162,7 @@ function render() {
 
   // ticker
   const t = $('#ticker'); const rec = (c.recent || []).slice(0, 4); const key = rec.map((r) => r.t).join();
-  if (t.dataset.k !== key) { t.dataset.k = key; t.innerHTML = rec.map((r) => `<div class="tick"><div class="avatar">${r.avatar ? `<img src="${esc(r.avatar)}">` : esc(initials(r.user))}</div><span><b>${esc(r.user)}</b> ${r.kind === 'gift' ? '🎁' : r.kind === 'like' ? '❤️' : r.kind === 'manual' ? '⚡' : '💬'}</span><span class="amt">+${fmtNum(r.amount)}</span></div>`).join(''); }
+  if (t.dataset.k !== key) { t.dataset.k = key; OS.ticker(t, rec, (r) => r.t + ':' + r.user, (r) => `<div class="tick"><div class="avatar">${r.avatar ? `<img src="${esc(r.avatar)}">` : esc(initials(r.user))}</div><span><b>${esc(r.user)}</b> ${r.kind === 'gift' ? '🎁' : r.kind === 'like' ? '❤️' : r.kind === 'manual' ? '⚡' : '💬'}</span><span class="amt">+${fmtNum(r.amount)}</span></div>`); }
 
   // tarjeta
   const id = c.display.showingId;

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Overlay Studio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/shared/fonts.css">
 <style>
 :root {
   --bg: #08070d; --bg-2: #0e0c16; --panel: #13111d; --panel-2: #1a1726; --panel-3: #221e31;
@@ -66,15 +66,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grid { display: grid; gap: 18px; }
 .g2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .g-side { grid-template-columns: 250px minmax(0,1fr); }
-.g-main { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); align-items: start; }
+.g-main { grid-template-columns: minmax(0,1.25fr) minmax(340px,1fr); align-items: start; }
 .view, .cq { container-type: inline-size; }
-@container (max-width: 1080px) { .g-main { grid-template-columns: 1fr; } .live-panel { position: static; } }
-@container (max-width: 760px) { .g-side { grid-template-columns: 1fr; } }
 .card { background: linear-gradient(180deg, var(--panel), rgba(19,17,29,.85)); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; position: relative; }
 .card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
 .card h3 .n { font: 700 12px var(--mono); color: var(--muted); padding: 2px 8px; border-radius: 6px; background: var(--panel-3); }
 .card .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
 .card + .card { margin-top: 18px; }
+.grid > .card + .card { margin-top: 0; }
 .stack > * + * { margin-top: 18px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; }
@@ -154,7 +153,7 @@ a.btn { color: inherit; text-decoration: none; }
 .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
 
 /* Control de votación */
-.live-panel { position: sticky; top: 0; }
+.live-panel { position: static; }
 .clock { display: flex; align-items: center; gap: 18px; padding: 16px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); margin-bottom: 14px; }
 .clock svg { width: 86px; height: 86px; transform: rotate(-90deg); flex: none; }
 .clock .t { font: 700 38px var(--mono); line-height: 1; }
@@ -163,6 +162,7 @@ a.btn { color: inherit; text-decoration: none; }
 .clock[data-s="paused"] .s { color: var(--warn); }
 .scene-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .scene-btns .btn.cur { border-color: var(--accent); background: rgba(139,123,255,.18); }
+.scene-btns .btn.gold.cur { background: linear-gradient(135deg, #ffe39a, #e0a03a); color: #231400; box-shadow: 0 0 0 2px #fff, 0 8px 24px rgba(255,190,80,.35); }
 .preview { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: repeating-conic-gradient(#14121c 0 25%, #191624 0 50%) 0 0 / 22px 22px; }
 .preview iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .preview .lbl { position: absolute; left: 10px; top: 10px; font: 700 10px var(--mono); letter-spacing: .1em; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,.6); z-index: 2; }
@@ -229,6 +229,25 @@ a.btn { color: inherit; text-decoration: none; }
 .kbd { font: 700 12px var(--mono); padding: 2px 7px; border-radius: 6px; background: var(--panel-3); border: 1px solid var(--line-2); }
 .mini { font-size: 12px; color: var(--muted); }
 @media (max-width: 1280px) { .app { grid-template-columns: 210px 1fr; } .feed { display: none; } .kpis .kpi:nth-child(n+4) { display: none; } }
+/* ---------- Adaptación a pantallas más pequeñas ---------- */
+
+@container (max-width: 1250px) {
+  .view .nom { grid-template-columns: 20px 46px minmax(0,1fr) 104px auto; gap: 8px; }
+  .view .nom .ph { width: 46px; height: 46px; }
+  .view .nom .acts { gap: 3px; }
+  .view .nom .acts .btn { width: 28px; height: 28px; }
+}
+@container (max-width: 900px) {
+  .view .g-main { grid-template-columns: 1fr; }
+  .view .live-panel { position: static; }
+}
+@container (max-width: 860px) {
+  .view .g-side { grid-template-columns: 1fr; }
+  .view .cats { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .view .cat { flex: 1 1 165px; padding: 8px 10px; gap: 8px; min-width: 0; }
+  .view .cat .ix { width: 24px; height: 24px; font-size: 11px; }
+  .view .cat small { display: none; }
+}
 </style>
 </head>
 <body>
@@ -327,7 +346,7 @@ a.btn { color: inherit; text-decoration: none; }
                 <button class="btn pri lg" id="vStart" style="flex:1;align-self:flex-end">▶ Iniciar votación</button>
               </div>
               <div class="row" style="margin-bottom:6px">
-                <button class="btn" id="vPause">⏸ Pausar</button>
+                <button class="btn" id="vPause">❚❚ Pausar</button>
                 <button class="btn" id="vExt">+30 s</button>
                 <button class="btn" id="vExt60">+1 min</button>
                 <button class="btn bad" id="vStop">■ Finalizar</button>
@@ -401,7 +420,7 @@ a.btn { color: inherit; text-decoration: none; }
         <div class="stack">
           <div class="card">
             <div class="row" style="margin-bottom:14px"><h3 style="margin:0">Chicas <span class="n" id="gN">0</span></h3><span class="sp"></span>
-              <button class="btn sm ok" id="gStartAll">▶ Iniciar todas</button><button class="btn sm" id="gPauseAll">⏸ Pausar todas</button><button class="btn sm" id="gResetAll">↺ Reiniciar todas</button></div>
+              <button class="btn sm ok" id="gStartAll">▶ Iniciar todas</button><button class="btn sm" id="gPauseAll">❚❚ Pausar todas</button><button class="btn sm" id="gResetAll">↺ Reiniciar todas</button></div>
             <div class="girls" id="girls"></div>
             <div class="adder" id="gAdder" style="grid-template-columns:76px 1fr 1fr 110px auto">
               <div class="ph lg" id="gPh">+</div>
@@ -568,7 +587,7 @@ function setAddPhoto(url) { pendingPhoto = url; $('#addPh').innerHTML = url ? `<
 $('#addPh').onclick = () => pickImage(setAddPhoto);
 dropZone($('#adder'), setAddPhoto);
 function addNominee() { const n = $('#addName').value.trim(); if (!n) return $('#addName').focus(); act('awards.addNominee', { categoryId: cat().id, name: n, photo: pendingPhoto }); $('#addName').value = ''; setAddPhoto(''); $('#addName').focus(); }
-$('#addBtn').onclick = addNominee; $('#addName').onkeydown = (e) => e.key === 'Enter' && addNominee();
+$('#addBtn').onclick = addNominee; $('#addName').addEventListener('keydown', (e) => { if (e.key === 'Enter') addNominee(); });
 
 $('#vStart').onclick = () => { const s = (Number($('#vMin').value) || 0) * 60 + (Number($('#vSec').value) || 0); act('awards.startVoting', { categoryId: cat().id, durationSec: s || 60 }); };
 $('#vPause').onclick = () => act(S.awards.voting.status === 'paused' ? 'awards.resumeVoting' : 'awards.pauseVoting');
@@ -612,7 +631,7 @@ function renderAwards() {
       row.querySelector('[data-a=plus]').onclick = () => act('awards.addVotes', { ...p, amount: 1 });
       row.querySelector('[data-a=up]').onclick = () => act('awards.moveNominee', { ...p, dir: 'up' });
       row.querySelector('[data-a=down]').onclick = () => act('awards.moveNominee', { ...p, dir: 'down' });
-      row.querySelector('[data-a=del]').onclick = () => confirm('¿Eliminar nominada?') && act('awards.removeNominee', p);
+      row.querySelector('[data-a=del]').onclick = () => { if (confirm('¿Eliminar nominada?')) act('awards.removeNominee', p) };
     });
   }
   const leadId = [...c.nominees].sort((x, y) => y.votes - x.votes)[0]?.id;
@@ -626,7 +645,7 @@ function renderAwards() {
   const vc = a.categories.find((x) => x.id === v.categoryId);
   $('#voteBadge').textContent = { idle: 'INACTIVA', running: 'EN VIVO', paused: 'EN PAUSA', ended: 'FINALIZADA' }[v.status];
   $('#voteBadge').className = 'badge' + (v.status === 'running' ? ' live' : v.status === 'ended' ? ' ok' : '');
-  $('#vPause').textContent = v.status === 'paused' ? '▶ Reanudar' : '⏸ Pausar';
+  $('#vPause').textContent = v.status === 'paused' ? '▶ Reanudar' : '❚❚ Pausar';
   $('#vPause').disabled = !['running', 'paused'].includes(v.status); $('#vStop').disabled = $('#vPause').disabled; $('#vExt').disabled = $('#vPause').disabled; $('#vExt60').disabled = $('#vPause').disabled;
   $('#vStart').textContent = v.status === 'running' && v.categoryId === c.id ? '↻ Reiniciar votación' : '▶ Iniciar votación';
   $('#clock').dataset.s = v.status; $('#clockCat').textContent = vc ? vc.name : '';
@@ -649,7 +668,7 @@ $('#cActive').onchange = (e) => setv('confessions.active', e.target.checked);
 $('#cVis').onchange = (e) => setv('confessions.display.visible', e.target.checked);
 $$('[data-pts]').forEach((b) => b.onclick = () => act('confessions.addPoints', { amount: Number(b.dataset.pts) }));
 $('#cCustomBtn').onclick = () => { const n = Number($('#cCustom').value); if (n) act('confessions.addPoints', { amount: n }); $('#cCustom').value = ''; };
-$('#cReset').onclick = () => confirm('¿Reiniciar puntos y volver a bloquear todas las confesiones?') && act('confessions.reset');
+$('#cReset').onclick = () => { if (confirm('¿Reiniciar puntos y volver a bloquear todas las confesiones?')) act('confessions.reset') };
 $('#cAdd').onclick = () => act('confessions.addItem');
 $('#cGen').onclick = () => { const n = S.confessions.items.length; const nn = Number($('#cGenN').value); if (nn < n && !confirm(`Se eliminarán ${n - nn} confesiones del final. ¿Continuar?`)) return; act('confessions.setItems', { count: nn, step: Number($('#cGenStep').value) }); };
 onCommit($('#cSecs'), (v) => setv('confessions.config.cardSeconds', Math.max(0, Number(v) || 0)));
@@ -679,7 +698,7 @@ function renderConf() {
       el.querySelectorAll('[data-k]').forEach((inp) => onCommit(inp, (v) => act('confessions.updateItem', { id, [inp.dataset.k]: inp.dataset.k === 'threshold' ? Number(v) : v })));
       el.querySelector('[data-a=reveal]').onclick = () => act('confessions.reveal', { id });
       el.querySelector('[data-a=relock]').onclick = () => act('confessions.relock', { id });
-      el.querySelector('[data-a=del]').onclick = () => confirm('¿Eliminar esta confesión?') && act('confessions.removeItem', { id });
+      el.querySelector('[data-a=del]').onclick = () => { if (confirm('¿Eliminar esta confesión?')) act('confessions.removeItem', { id }) };
     });
   }
   c.items.forEach((x) => {
@@ -699,12 +718,12 @@ $$('#vMode button').forEach((b) => b.onclick = () => setv('vault.config.mode', b
 $$('#vLayout button').forEach((b) => b.onclick = () => setv('vault.display.layout', b.dataset.l));
 $('#vCloseFocus').onclick = () => act('vault.focus', { id: null });
 $('#gStartAll').onclick = () => act('vault.start', {}); $('#gPauseAll').onclick = () => act('vault.pause', {});
-$('#gResetAll').onclick = () => confirm('¿Reiniciar todos los temporizadores?') && act('vault.reset', {});
+$('#gResetAll').onclick = () => { if (confirm('¿Reiniciar todos los temporizadores?')) act('vault.reset', {}) };
 let gPhoto = '';
 function setGPhoto(u) { gPhoto = u; $('#gPh').innerHTML = u ? `<img src="${esc(u)}">` : '+'; }
 $('#gPh').onclick = () => pickImage(setGPhoto); dropZone($('#gAdder'), setGPhoto);
-function addGirl() { const n = $('#gName').value.trim(); if (!n) return $('#gName').focus(); act('vault.addGirl', { name: n, photo: gPhoto, minutes: Number($('#gMin').value) || S.vault.config.defaultMinutes, memory: $('#gMemory').value.trim() }); $('#gName').value = ''; $('#gMemory').value = ''; setGPhoto(''); }
-$('#gAdd').onclick = addGirl; $('#gName').onkeydown = (e) => e.key === 'Enter' && addGirl();
+function addGirl() { const n = $('#gName').value.trim(); if (!n) return $('#gName').focus(); act('vault.addGirl', { name: n, photo: gPhoto, minutes: Number($('#gMin').value) || S.vault.config.defaultMinutes, memory: $('#gMemory').value.trim() }); $('#gName').value = ''; $('#gMemory').value = ''; $('#gMin').value = ''; setGPhoto(''); $('#gName').focus(); }
+$('#gAdd').onclick = addGirl; $('#gName').addEventListener('keydown', (e) => { if (e.key === 'Enter') addGirl(); });
 
 let girlsSig = '';
 function renderVault() {
@@ -731,14 +750,14 @@ function renderVault() {
       el.querySelector('[data-a=p60]').onclick = () => act('vault.addTime', { id, sec: 60 });
       el.querySelector('[data-a=reset]').onclick = () => act('vault.reset', { id });
       el.querySelector('[data-a=open]').onclick = () => act('vault.open', { id });
-      el.querySelector('[data-a=del]').onclick = () => confirm('¿Eliminar?') && act('vault.removeGirl', { id });
+      el.querySelector('[data-a=del]').onclick = () => { if (confirm('¿Eliminar?')) act('vault.removeGirl', { id }) };
     });
   }
   v.girls.forEach((g) => {
     const el = box.querySelector(`[data-id="${g.id}"]`); if (!el) return;
     val(el.querySelector('[data-k=name]'), g.name); val(el.querySelector('[data-k=memory]'), g.memory);
     val(el.querySelector('[data-k=minutes]'), Math.round((g.baseMs / 60000) * 100) / 100);
-    el.querySelector('[data-a=play]').textContent = g.running ? '⏸' : '▶';
+    el.querySelector('[data-a=play]').textContent = g.running ? '❚❚' : '▶';
     el.querySelector('[data-a=play]').className = 'btn sm ' + (g.running ? '' : 'ok');
   });
 }
@@ -755,7 +774,7 @@ function tickGirls() {
 /* ================= SIMULADOR ================= */
 const su = () => $('#sUser').value.trim() || 'fan_prueba';
 $('#sComment').onclick = () => { act('sim.event', { kind: 'comment', user: su(), text: $('#sText').value || '1' }); };
-$('#sText').onkeydown = (e) => e.key === 'Enter' && $('#sComment').click();
+$('#sText').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#sComment').click(); });
 $('#sLike').onclick = () => act('sim.event', { kind: 'like', user: su(), count: Number($('#sLikes').value) || 10 });
 $('#sGiftBtn').onclick = () => { const o = $('#sGift').selectedOptions[0]; act('sim.event', { kind: 'gift', user: su(), coins: Number(o.value), count: Number($('#sGiftN').value) || 1, giftName: o.textContent.split(' · ')[0] }); };
 $$('[data-burst]').forEach((b) => b.onclick = () => act('sim.burst', { count: Number(b.dataset.burst) }));

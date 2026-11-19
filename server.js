@@ -15,15 +15,36 @@ const { WebSocketServer } = require('ws');
 let TikTokLib = null;
 try { TikTokLib = require('tiktok-live-connector'); } catch (e) { console.warn('[tiktok] librería no instalada: ejecuta "npm install"'); }
 
-const PORT = Number(process.env.PORT) || 3000;
+const BASE_PORT = Number(process.env.PORT) || 3000;
+let PORT = BASE_PORT;
+
+// En Windows la ventana de comandos usa otra codificación: pasamos a UTF-8 para ver bien acentos.
+if (process.platform === 'win32') { try { require('child_process').execSync('chcp 65001 >nul', { stdio: 'inherit' }); } catch {} }
+try { process.title = 'Overlay Studio'; } catch {}
 
 // ¿Se está ejecutando como programa compilado (un solo archivo)? Entonces los archivos
 // web van incrustados y los datos se guardan junto al ejecutable.
 let EMBEDDED = null;
 try { EMBEDDED = require('./build/assets.gen.js'); } catch { EMBEDDED = null; }
 const IS_BINARY = !!EMBEDDED;
-const BASE_DIR = IS_BINARY ? path.dirname(process.execPath) : __dirname;
-const DATA_DIR = IS_BINARY ? path.join(BASE_DIR, 'OverlayStudio-datos') : path.join(__dirname, 'data');
+
+function canWrite(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); const t = path.join(dir, '.prueba'); fs.writeFileSync(t, '1'); fs.unlinkSync(t); return true; } catch { return false; }
+}
+function resolveDataDir() {
+  if (!IS_BINARY) return path.join(__dirname, 'data');
+  const exeDir = path.dirname(process.execPath);
+  const portable = path.join(exeDir, 'OverlayStudio-datos');
+  const tmp = require('os').tmpdir().toLowerCase();
+  // Si se abrió desde dentro de un .zip (carpeta temporal) o la carpeta no permite escribir,
+  // guardamos en la carpeta del usuario para no perder nada.
+  const inTemp = exeDir.toLowerCase().startsWith(tmp) || /\\temp\\|\\temporary internet files\\|\\content\.ie5\\/i.test(exeDir);
+  if (fs.existsSync(portable) && canWrite(portable)) return portable;
+  if (!inTemp && canWrite(portable)) return portable;
+  const home = process.env.APPDATA || process.env.LOCALAPPDATA || path.join(require('os').homedir(), '.config');
+  return path.join(home, 'OverlayStudio');
+}
+const DATA_DIR = resolveDataDir();
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -397,14 +418,13 @@ async function connectTikTok() {
   });
   conn.on(ev('FOLLOW', 'follow'), (d) => { state.stats.follows++; logFeed({ kind: 'follow', user: pickUser(d) }); changed(); });
   conn.on(ev('SHARE', 'share'), (d) => { state.stats.shares++; logFeed({ kind: 'share', user: pickUser(d) }); changed(); });
-  conn.on(ev('ROOM_USER', 'roomUser'), (d) => { state.stats.viewers = Number(d.viewerCount ?? d.totalUser ?? state.stats.viewers) || 0; changed(); });
+  conn.on(ev('ROOM_USER', 'roomUser'), (d) => { state.stats.viewers = Number(d.viewerCount ?? d.total ?? d.totalUser ?? state.stats.viewers) || 0; changed(); });
   conn.on(ev('STREAM_END', 'streamEnd'), () => { setTikTokStatus('ended', 'El LIVE terminó'); });
   const onDisc = () => {
     if (tiktok !== conn) return;
     setTikTokStatus('disconnected', 'Desconectado');
     if (!manualDisconnect && state.tiktok.autoReconnect) scheduleReconnect();
   };
-  conn.on(ev('DISCONNECTED', 'disconnected'), onDisc);
   conn.on('disconnected', onDisc);
   conn.on('error', (e) => console.warn('[tiktok] error:', e?.message || e));
 
@@ -579,7 +599,7 @@ function endVoting() {
 /* --- Simulador (para probar sin estar en LIVE) --- */
 const SIM_NAMES = ['luna_star', 'carlitos.mx', 'vale_ok', 'eldiego', 'sofi.rose', 'mateo_99', 'karla.vibes', 'nico_live', 'ana.bella', 'pepe_fan', 'majo.tk', 'leo.gamer'];
 const SIM_GIFTS = [{ name: 'Rosa', coins: 1 }, { name: 'TikTok', coins: 1 }, { name: 'Dedo corazón', coins: 5 }, { name: 'Gorra', coins: 99 }, { name: 'Perfume', coins: 20 }, { name: 'Galaxia', coins: 1000 }, { name: 'León', coins: 29999 }];
-function simUser(name) { const n = name || SIM_NAMES[Math.floor(Math.random() * SIM_NAMES.length)]; return { id: n, name: n, avatar: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(n)}` }; }
+function simUser(name) { const n = name || SIM_NAMES[Math.floor(Math.random() * SIM_NAMES.length)]; return { id: n, name: n, avatar: '' }; }
 function simulate(p) {
   const user = simUser(p.user);
   if (p.kind === 'comment') onChat(user, p.text || '1');
@@ -616,8 +636,12 @@ setInterval(() => {
 
 function lanAddresses() {
   const out = [];
-  for (const list of Object.values(require('os').networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) out.push(n.address);
-  return out;
+  for (const [name, list] of Object.entries(require('os').networkInterfaces())) {
+    if (/vbox|virtual|vmware|vethernet|wsl|docker|hyper-v|loopback/i.test(name)) continue; // adaptadores virtuales
+    for (const n of list || []) if (n.family === 'IPv4' && !n.internal && !n.address.startsWith('169.254.')) out.push(n.address);
+  }
+  const rank = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : 2);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 function openBrowser(url) {
   if (process.env.NO_BROWSER) return;
@@ -631,15 +655,45 @@ function waitAndExit(code) {
   process.stdin.resume(); process.stdin.once('data', () => process.exit(code));
 }
 
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') {
-    console.log(`\nOverlay Studio ya está abierto (puerto ${PORT}). Abriendo el controlador…`);
-    openBrowser(`http://localhost:${PORT}/`);
-    setTimeout(() => process.exit(0), 1500);
-  } else { console.error('Error al iniciar:', e.message); waitAndExit(1); }
-});
+/** Revisa un puerto antes de usarlo: 'free' (libre), 'ours' (Overlay Studio ya abierto) o 'busy' (otro programa). */
+function probePort(port) {
+  return new Promise((resolve) => {
+    const sock = require('net').connect({ host: '127.0.0.1', port });
+    let done = false; const finish = (r) => { if (!done) { done = true; try { sock.destroy(); } catch {} resolve(r); } };
+    sock.setTimeout(1200, () => finish('busy'));
+    sock.on('error', () => finish('free'));
+    sock.on('connect', () => {
+      sock.destroy(); done = true;
+      const req = http.get({ host: '127.0.0.1', port, path: '/api/info', timeout: 1500 }, (res) => {
+        let body = ''; res.on('data', (d) => (body += d));
+        res.on('end', () => { let ours = false; try { ours = !!JSON.parse(body).dataDir; } catch {} resolve(ours ? 'ours' : 'busy'); });
+      });
+      req.on('error', () => resolve('busy')); req.on('timeout', () => { req.destroy(); resolve('busy'); });
+    });
+  });
+}
 
-server.listen(PORT, () => {
+let started = false;
+async function start() {
+  for (PORT = BASE_PORT; PORT <= BASE_PORT + 10; PORT++) {
+    const st = await probePort(PORT);
+    if (st === 'ours') {
+      console.log(`\nOverlay Studio ya está abierto (puerto ${PORT}). Abriendo el controlador…`);
+      openBrowser(`http://localhost:${PORT}/`);
+      return setTimeout(() => process.exit(0), 2000);
+    }
+    if (st === 'free') {
+      try { server.listen(PORT); return; } catch (e) { if (!/in use|EADDRINUSE/i.test(String(e?.message || e?.code))) throw e; }
+    }
+  }
+  console.error(`No hay puertos libres entre ${BASE_PORT} y ${BASE_PORT + 10}. Cierra otros programas e intenta de nuevo.`);
+  waitAndExit(1);
+}
+server.on('error', (e) => { console.error('Error al iniciar el servidor:', e.message); if (!started) waitAndExit(1); });
+start();
+
+server.on('listening', () => {
+  started = true;
   const line = '─'.repeat(62);
   const lan = lanAddresses();
   console.log(`\n${line}\n  OVERLAY STUDIO listo  ·  NO CIERRES ESTA VENTANA\n${line}`);
@@ -655,5 +709,9 @@ server.listen(PORT, () => {
   if (state.tiktok.username && state.tiktok.autoReconnect) setTimeout(connectTikTok, 800);
 });
 
-process.on('uncaughtException', (e) => console.error('[error]', e?.message || e));
+process.on('uncaughtException', (e) => {
+  console.error('[error]', e?.message || e);
+  if (!started && /port|in use|EADDRINUSE|listen/i.test(String(e?.message))) waitAndExit(1);
+});
+process.on('unhandledRejection', (e) => console.error('[error]', e?.message || e));
 process.on('SIGINT', () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1)); } catch {} process.exit(0); });

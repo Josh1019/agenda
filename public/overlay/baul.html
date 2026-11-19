@@ -163,7 +163,7 @@ function render() {
       </div>`).join('');
   }
   const t = $('#ticker'); const rec = (v.recent || []).slice(0, 4); const key = rec.map((r) => r.t).join();
-  if (t.dataset.k !== key) { t.dataset.k = key; t.innerHTML = rec.map((r) => `<div class="tick"><div class="avatar">${r.avatar ? `<img src="${esc(r.avatar)}">` : esc(initials(r.user))}</div><span><b>${esc(r.user)}</b> → ${esc(r.girl)}</span><span class="amt">${r.seconds > 0 ? '+' : ''}${Math.round(r.seconds)}s</span></div>`).join(''); }
+  if (t.dataset.k !== key) { t.dataset.k = key; OS.ticker(t, rec, (r) => r.t + ':' + r.user, (r) => `<div class="tick"><div class="avatar">${r.avatar ? `<img src="${esc(r.avatar)}">` : esc(initials(r.user))}</div><span><b>${esc(r.user)}</b> → ${esc(r.girl)}</span><span class="amt">${r.seconds > 0 ? '+' : ''}${Math.round(r.seconds)}s</span></div>`); }
 
   if (v.display.focusId !== focus) { focus = v.display.focusId; if (focus) playOpen(v.girls.find((g) => g.id === focus)); else closeOpen(); }
 }
