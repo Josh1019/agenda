@@ -88,6 +88,7 @@ textarea { resize: vertical; min-height: 64px; }
 input[type=number] { font-family: var(--mono); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; font-weight: 600; transition: .18s var(--ease); white-space: nowrap; }
+a.btn { color: inherit; text-decoration: none; }
 .btn:hover { background: var(--panel-3); transform: translateY(-1px); }
 .btn:active { transform: translateY(0) scale(.98); }
 .btn svg { width: 17px; height: 17px; }
@@ -257,7 +258,7 @@ input[type=number] { font-family: var(--mono); }
     <div class="sec">Herramientas</div>
     <button data-v="simulador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>Simulador</button>
     <button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>OBS y respaldo</button>
-    <div class="foot">Todo se guarda automáticamente en <span class="kbd">data/state.json</span></div>
+    <div class="foot">✓ Todo se guarda automáticamente en tu computadora</div>
   </nav>
 
   <main class="main">
@@ -456,6 +457,11 @@ input[type=number] { font-family: var(--mono); }
       <div class="card">
         <h3>URLs para OBS</h3><p class="hint">Copia y pega en OBS → Fuentes → + → Navegador. Ancho 1920, alto 1080. Activa "Actualizar el navegador cuando la escena se active" si quieres.</p>
         <div class="stack" id="urls"></div>
+      </div>
+      <div class="card">
+        <h3>Controlar desde el celular o tablet</h3><p class="hint">Conecta el celular a la misma red WiFi que esta computadora y abre esta dirección en su navegador:</p>
+        <div class="stack" id="lanUrls"><div class="mini">Buscando…</div></div>
+        <p class="mini" id="dataDir" style="margin-top:12px"></p>
       </div>
       <div class="card">
         <h3>Respaldo</h3><p class="hint">El estado se guarda solo. Además puedes exportarlo o restaurarlo.</p>
@@ -757,7 +763,12 @@ $$('[data-burst]').forEach((b) => b.onclick = () => act('sim.burst', { count: Nu
 /* ================= AJUSTES ================= */
 $('#urls').innerHTML = [['Premiación', '/overlay/premiacion.html'], ['Confesiones', '/overlay/confesiones.html'], ['Baúl', '/overlay/baul.html'], ['Controlador', '/']].map(([n, p]) => `<div class="url"><b>${n}</b><code>${location.origin}${p}</code><button class="btn sm" data-copy="${location.origin}${p}">Copiar</button><a class="btn sm ghost" href="${p}${p !== '/' ? '?bg=1' : ''}" target="_blank">Abrir</a></div>`).join('');
 $$('[data-copy]').forEach((b) => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); toast('URL copiada'); });
-$('#impBtn').onclick = () => $('#impFile').click();
+fetch('/api/info').then((r) => r.json()).then((info) => {
+  $('#lanUrls').innerHTML = info.lan.length ? info.lan.map((u) => `<div class="url"><b>Red local</b><code>${esc(u)}</code><button class="btn sm" data-copy2="${esc(u)}">Copiar</button></div>`).join('') : '<div class="mini">No se detectó una red local.</div>';
+  $$('[data-copy2]').forEach((b) => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy2); toast('URL copiada'); });
+  $('#dataDir').textContent = 'Tus datos y fotos se guardan en: ' + info.dataDir;
+}).catch(() => {});
+$('#impBtn').onclick =() => $('#impFile').click();
 $('#impFile').onchange = async () => { const f = $('#impFile').files[0]; if (!f) return; try { const st = JSON.parse(await f.text()); if (confirm('Esto reemplazará el estado actual. ¿Continuar?')) act('system.import', { state: st }); } catch { toast('Archivo inválido', 'error'); } };
 $('#resetStats').onclick = () => act('system.resetStats');
 

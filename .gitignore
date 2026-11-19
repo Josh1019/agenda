@@ -4,3 +4,11 @@ data/state.json.tmp
 data/uploads/
 *.log
 .DS_Store
+
+dist/
+build/
+OverlayStudio-datos/
+
+dist/
+build/
+OverlayStudio-datos/

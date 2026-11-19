@@ -16,7 +16,14 @@ let TikTokLib = null;
 try { TikTokLib = require('tiktok-live-connector'); } catch (e) { console.warn('[tiktok] librería no instalada: ejecuta "npm install"'); }
 
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_DIR = path.join(__dirname, 'data');
+
+// ¿Se está ejecutando como programa compilado (un solo archivo)? Entonces los archivos
+// web van incrustados y los datos se guardan junto al ejecutable.
+let EMBEDDED = null;
+try { EMBEDDED = require('./build/assets.gen.js'); } catch { EMBEDDED = null; }
+const IS_BINARY = !!EMBEDDED;
+const BASE_DIR = IS_BINARY ? path.dirname(process.execPath) : __dirname;
+const DATA_DIR = IS_BINARY ? path.join(BASE_DIR, 'OverlayStudio-datos') : path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -114,8 +121,22 @@ function persist() {
 const app = express();
 app.use(express.json({ limit: '15mb' }));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'controller.html')));
+if (IS_BINARY) {
+  // Archivos web incrustados dentro del ejecutable
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    let p = decodeURIComponent(req.path);
+    if (p === '/') p = '/controller.html';
+    const f = EMBEDDED.files[p] || EMBEDDED.files[p + '.html'];
+    if (!f) return next();
+    res.setHeader('Content-Type', f.type); res.setHeader('Cache-Control', 'no-cache');
+    res.end(Buffer.from(f.data, 'base64'));
+  });
+} else {
+  app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+  app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'controller.html')));
+}
+app.get('/api/info', (_, res) => res.json({ port: PORT, lan: lanAddresses().map((ip) => `http://${ip}:${PORT}/`), dataDir: DATA_DIR }));
 
 // Subida de fotos (dataURL ya redimensionada por el controlador)
 app.post('/api/upload', (req, res) => {
@@ -593,16 +614,46 @@ setInterval(() => {
   if (c.display.showingId && c.config.cardSeconds > 0 && now() - c.display.showingSince > c.config.cardSeconds * 1000 + 3500) nextConfession();
 }, 200);
 
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(require('os').networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) out.push(n.address);
+  return out;
+}
+function openBrowser(url) {
+  if (process.env.NO_BROWSER) return;
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+function waitAndExit(code) {
+  if (!IS_BINARY || !process.stdin.isTTY) process.exit(code);
+  console.log('\nPresiona Enter para cerrar…');
+  process.stdin.resume(); process.stdin.once('data', () => process.exit(code));
+}
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.log(`\nOverlay Studio ya está abierto (puerto ${PORT}). Abriendo el controlador…`);
+    openBrowser(`http://localhost:${PORT}/`);
+    setTimeout(() => process.exit(0), 1500);
+  } else { console.error('Error al iniciar:', e.message); waitAndExit(1); }
+});
+
 server.listen(PORT, () => {
-  const line = '─'.repeat(58);
-  console.log(`\n${line}\n  OVERLAY STUDIO listo\n${line}`);
+  const line = '─'.repeat(62);
+  const lan = lanAddresses();
+  console.log(`\n${line}\n  OVERLAY STUDIO listo  ·  NO CIERRES ESTA VENTANA\n${line}`);
   console.log(`  Controlador:   http://localhost:${PORT}/`);
-  console.log(`  Overlays OBS (Fuente de navegador 1920x1080):`);
+  if (lan.length) console.log(`  Desde el celular/tablet (misma WiFi): http://${lan[0]}:${PORT}/`);
+  console.log(`\n  Overlays para OBS (Fuente de navegador 1920x1080):`);
   console.log(`   • Premiación:  http://localhost:${PORT}/overlay/premiacion.html`);
   console.log(`   • Confesiones: http://localhost:${PORT}/overlay/confesiones.html`);
   console.log(`   • Baúl:        http://localhost:${PORT}/overlay/baul.html`);
+  console.log(`\n  Datos guardados en: ${DATA_DIR}`);
   console.log(`${line}\n`);
+  openBrowser(`http://localhost:${PORT}/`);
   if (state.tiktok.username && state.tiktok.autoReconnect) setTimeout(connectTikTok, 800);
 });
 
+process.on('uncaughtException', (e) => console.error('[error]', e?.message || e));
 process.on('SIGINT', () => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1)); } catch {} process.exit(0); });

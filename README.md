@@ -3,18 +3,31 @@
 Controlador + overlays para **OBS**, conectados en tiempo real al **LIVE de TikTok**
 (comentarios, tap-taps, regalos, follows y shares). Todo el estado se guarda en disco.
 
-## Instalación (una sola vez)
+## Uso rápido (sin instalar nada)
 
-1. Instala **Node.js 18 o superior** → https://nodejs.org
-2. En esta carpeta ejecuta:
-   ```bash
-   npm install
-   ```
+Descarga **un solo archivo** según tu computadora y haz doble clic:
 
-## Uso
+| Sistema | Archivo |
+|---|---|
+| Windows | `OverlayStudio-Windows.exe` |
+| Mac (M1/M2/M3/M4) | `OverlayStudio-Mac-AppleSilicon` |
+| Mac (Intel) | `OverlayStudio-Mac-Intel` |
+| Linux | `OverlayStudio-Linux` |
 
-- **Windows:** doble clic en `iniciar.bat`
-- **Cualquier sistema:** `npm start`
+- Se abre una ventana negra (**no la cierres**: es el programa) y el controlador aparece en el navegador.
+- Junto al archivo se crea la carpeta `OverlayStudio-datos` con todo lo guardado (categorías, fotos, progreso). Para llevarte tu configuración a otra PC, copia el programa **junto con esa carpeta**.
+- **Windows:** si sale "Windows protegió su PC", pulsa *Más información → Ejecutar de todas formas*.
+- **Mac:** la primera vez haz clic derecho → *Abrir* → *Abrir*. Si dice que está dañado, en Terminal: `xattr -cr ~/Downloads/OverlayStudio-Mac-*` y vuelve a abrirlo.
+- **Celular / tablet:** no pueden ejecutar el programa, pero sí **controlarlo**: con el programa abierto en la PC, abre en el celular la dirección de *OBS y respaldo → Controlar desde el celular* (misma WiFi).
+
+### Cómo generar los ejecutables
+- Automático: en GitHub → *Actions* → **Compilar ejecutables** → *Run workflow* (o crea un tag `v1.0.0` para publicar una versión con los archivos).
+- Manual: instala [Bun](https://bun.sh) y ejecuta `bun install && bun run build`. Quedan en `dist/`.
+
+## Uso para desarrollo (con Node.js)
+
+1. Instala **Node.js 18 o superior** y ejecuta `npm install`
+2. `npm start` (o doble clic en `iniciar.bat` en Windows)
 
 Se abre el controlador en **http://localhost:3000/**
 
@@ -56,7 +69,7 @@ En la sección **Simulador** puedes enviar comentarios, tap-taps, regalos o ráf
 falsas para probar todo sin estar en LIVE.
 
 ## Persistencia y respaldo
-- Todo se guarda automáticamente en `data/state.json`; las fotos en `data/uploads/`.
+- Todo se guarda automáticamente en `OverlayStudio-datos/` junto al ejecutable (o en `data/` si usas Node).
 - Desde **OBS y respaldo** puedes exportar/importar el estado completo.
 
 ## Sobre la conexión con TikTok
