@@ -3,7 +3,6 @@ name: Publicar Pauta en GitHub Pages
 on:
   push:
     branches: [master]
-    paths: ['pauta/**', '.github/workflows/pauta-pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,6 +25,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: pauta
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4

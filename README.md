@@ -1,5 +1,7 @@
 # Pauta
 
+App: https://josh1019.github.io/agenda/
+
 Agenda personal por voz para iPhone. Dictas lo que tienes pendiente y Pauta lo ordena en tres agendas:
 
 - **Trabajo**: pendientes con fecha de entrega, prioridad y recordatorio.
@@ -29,16 +31,14 @@ Ejemplos de lo que entiende:
 
 La app necesita HTTPS para instalarse. Con GitHub Pages:
 
-1. En GitHub: Settings › Pages › Source: **GitHub Actions**.
-2. Al llegar los cambios a `master`, el flujo `.github/workflows/pauta-pages.yml` publica la carpeta `pauta/` (también se puede lanzar a mano desde Actions).
-3. En el iPhone, abre la URL en Safari › Compartir › **Agregar a inicio**.
+Cada cambio que llega a `master` se publica solo con GitHub Pages (`.github/workflows/pauta-pages.yml`).
 
-Alternativa sin GitHub: arrastra la carpeta `pauta/` a https://app.netlify.com/drop.
+En el iPhone: abre https://josh1019.github.io/agenda/ en Safari › Compartir › **Agregar a inicio**.
 
 ## Desarrollo
 
 ```bash
-cd pauta && python3 -m http.server 8000   # http://localhost:8000
+python3 -m http.server 8000   # http://localhost:8000
 ```
 
 `js/vendor/anthropic-sdk.js` es el SDK oficial `@anthropic-ai/sdk@1.10.0` empaquetado como módulo ES. `icons/make.py` regenera los íconos.
