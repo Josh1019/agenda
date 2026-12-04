@@ -1,5 +1,5 @@
 // Pauta — funciona sin conexión: guarda la app en caché y sirve primero desde ahí.
-const VERSION = 'pauta-v2';
+const VERSION = 'pauta-v3';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/parser.js', './js/store.js', './js/ai.js', './js/game.js', './js/fx.js',

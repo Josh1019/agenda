@@ -77,6 +77,7 @@ function render() {
   view.classList.toggle('animate', changed && !inTransition);
   lastRendered = ui.tab;
   view.innerHTML = fn();
+  if (changed && view.classList.contains('animate')) view.querySelectorAll('.row, .ev').forEach((r, i) => r.style.setProperty('--i', Math.min(i, 14)));
   if (changed) view.querySelectorAll('[data-count]').forEach((n) => countUp(n, +n.dataset.count, { format: (v) => Math.round(v).toLocaleString(S().locale || 'es-MX') }));
   document.querySelectorAll('.tab').forEach((b) => { if (b.dataset.tab === ui.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   saveUi();
@@ -142,6 +143,7 @@ function viewAgenda() {
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         ${isToday ? '' : `<button class="pill-btn" data-act="sel-day" data-d="${todayIso()}">Hoy</button>`}
+        ${themeBtn()}
         <label class="icon-btn" aria-label="Elegir fecha" style="position:relative">${icon('cal')}<input type="date" id="pick-date" value="${ui.sel}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%" aria-label="Elegir fecha"></label>
         <button class="icon-btn" data-act="new-item" data-d="${ui.sel}" aria-label="Agregar">${icon('plus')}</button>
       </div>
@@ -171,7 +173,7 @@ function viewAgenda() {
 
     ${dues.length ? `<section><div class="section-head"><h2>Pagos que vencen</h2><span class="count">${esc(money(dues.reduce((a, f) => a + (+f.amount || 0), 0)))}</span></div><div class="card rows">${dues.map(dueRow).join('')}</div></section>` : ''}
 
-    ${nothing ? `<div class="card empty"><span class="big">Día despejado</span><span>Toca el micrófono y di algo como <b>“reunión con mamá a las 5”</b>, o agrega un pendiente con +.</span></div>` : ''}
+    ${nothing ? `<div class="card empty">${emptyArt()}<span class="big">Día despejado</span><span>Toca el micrófono y di algo como <b>“reunión con mamá a las 5”</b>, o agrega un pendiente con +.</span></div>` : ''}
   `;
 }
 
@@ -310,7 +312,7 @@ function viewPendientes() {
     <div class="chips" role="group" aria-label="Filtro">
       ${[['all', 'Todos', ''], ['prio', 'Prioritarios', 'star'], ['late', 'Vencidos', 'later'], ['rem', 'Con recordatorio', 'bell']].map(([k, l, ic]) => `<button class="chip" data-act="pend-filter" data-f="${k}" aria-pressed="${ui.pendFilter === k}">${ic ? icon(ic) : ''}${l}</button>`).join('')}
     </div>
-    ${body || `<div class="card empty"><span class="big">Nada pendiente</span><span>${ui.pendFilter === 'all' ? `Dicta algo como <b>“tengo que mandar el reporte al cliente el viernes”</b>.` : 'Ningún pendiente coincide con este filtro.'}</span></div>`}
+    ${body || `<div class="card empty">${emptyArt()}<span class="big">Nada pendiente</span><span>${ui.pendFilter === 'all' ? `Dicta algo como <b>“tengo que mandar el reporte al cliente el viernes”</b>.` : 'Ningún pendiente coincide con este filtro.'}</span></div>`}
     ${done.length ? `<details class="group"><summary><div class="section-head"><h2>Completados</h2><span class="count">${done.length}</span></div></summary><div class="card rows">${done.slice(0, 40).map((t) => taskRow(t, { showDomain, showDate: true })).join('')}</div></details>` : ''}
   `;
 }
@@ -402,7 +404,7 @@ function viewFinanzas() {
     <section>
       <div class="section-head"><h2>Movimientos</h2><span class="count">${moves.length}</span></div>
       ${moves.length ? `<div class="card">${Object.entries(byDay).map(([d, l]) => `<div class="day-label">${relDay(d) === 'Hoy' || relDay(d) === 'Ayer' ? relDay(d) : `${WD[parseIso(d).getDay()]} ${parseIso(d).getDate()}`}</div><div class="rows">${l.map(moveRow).join('')}</div>`).join('')}</div>`
-        : `<div class="card empty"><span class="big">Sin movimientos</span><span>Di <b>“me gasté 350 en gasolina”</b> o <b>“me pagaron la quincena, 12 mil”</b>.</span></div>`}
+        : `<div class="card empty">${emptyArt()}<span class="big">Sin movimientos</span><span>Di <b>“me gasté 350 en gasolina”</b> o <b>“me pagaron la quincena, 12 mil”</b>.</span></div>`}
     </section>
   `;
 }
@@ -460,12 +462,71 @@ function spendChart(m, gastos) {
 
 /* ---------- Ajustes ---------- */
 
+/* ---------- tema ---------- */
+
+const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+const effTheme = (pref) => (pref === 'light' || pref === 'dark' ? pref : darkMQ.matches ? 'dark' : 'light');
+function paintTheme(pref) {
+  const root = document.documentElement;
+  if (pref === 'light' || pref === 'dark') root.dataset.theme = pref; else delete root.dataset.theme;
+  const eff = effTheme(pref);
+  root.dataset.eff = eff;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = eff === 'dark' ? '#0C0D11' : '#F3F4F7'; });
+}
+// Cambia el tema con un círculo que se expande desde el botón tocado.
+function switchTheme(pref, [x, y] = [innerWidth / 2, 0]) {
+  const root = document.documentElement;
+  const before = root.dataset.eff;
+  store.setSettings({ theme: pref });
+  haptic();
+  if (effTheme(pref) === before || !document.startViewTransition || reduced()) { paintTheme(pref); return; }
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add('theme-vt');
+  const t = document.startViewTransition(() => paintTheme(pref));
+  t.ready.then(() => root.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 720, easing: 'cubic-bezier(.45,0,.15,1)', pseudoElement: '::view-transition-new(root)' },
+  )).catch(() => {});
+  t.finished.finally(() => root.classList.remove('theme-vt'));
+}
+darkMQ.addEventListener?.('change', () => { if ((S().theme || 'auto') === 'auto') paintTheme('auto'); });
+
+// Botón sol/luna: el ícono se transforma de uno a otro.
+function themeBtn() {
+  return `<button class="icon-btn theme-btn" data-act="theme-toggle" aria-label="Cambiar entre modo día y modo noche">
+    <svg viewBox="0 0 24 24" class="sunmoon"><mask id="sm-mask"><rect width="24" height="24" fill="#fff"/><circle class="sm-cut" cx="17.5" cy="6.5" r="6.5" fill="#000"/></mask>
+      <g mask="url(#sm-mask)"><circle class="sm-core" cx="12" cy="12" r="8" fill="currentColor"/></g>
+      <g class="sm-rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 1.8v2.3M12 19.9v2.3M1.8 12h2.3M19.9 12h2.3M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></g></svg></button>`;
+}
+const THEMES = [['auto', 'Automático', 'auto'], ['light', 'Día', 'sun'], ['dark', 'Noche', 'moon']];
+function themeSeg() {
+  const cur = S().theme || 'auto';
+  const i = THEMES.findIndex(([v]) => v === cur);
+  return `<div class="seg seg-theme" style="--i:${i}" role="group" aria-label="Apariencia"><span class="thumb"></span>${THEMES.map(([v, l, ic]) => `<button data-act="theme-set" data-v="${v}" aria-pressed="${v === cur}">${icon(ic)}${l}</button>`).join('')}</div>`;
+}
+
+// Ilustración animada para estados vacíos: las tres agendas orbitando una palomita.
+function emptyArt() {
+  return `<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+    <circle class="ea-orbit" cx="60" cy="60" r="44"/>
+    <g class="ea-spin"><circle cx="60" cy="16" r="5" fill="var(--work)"/><circle cx="98.1" cy="82" r="5" fill="var(--personal)"/><circle cx="21.9" cy="82" r="5" fill="var(--money)"/></g>
+    <circle class="ea-core" cx="60" cy="60" r="25"/>
+    <path class="ea-tick" pathLength="1" d="M49 60.5l7.5 7.5 15-16"/></svg>`;
+}
+
 function viewAjustes() {
   const s = S();
   const notif = 'Notification' in window ? Notification.permission : 'unsupported';
   const sr = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
   return `
-    <header class="masthead"><div><div class="eyebrow">Pauta</div><h1 class="title-xl">Ajustes</h1></div></header>
+    <header class="masthead"><div><div class="eyebrow brand-eyebrow"><svg class="brand-glyph"><use href="#logo-glyph"/></svg>Pauta</div><h1 class="title-xl">Ajustes</h1></div>${themeBtn()}</header>
+
+    <section><div class="section-head"><h2>Apariencia</h2></div>
+      <div class="card form-card" style="padding:12px">
+        ${themeSeg()}
+        <div class="hint" style="padding:10px 4px 0">${s.theme === 'auto' || !s.theme ? 'Sigue el modo claro u oscuro de tu iPhone.' : s.theme === 'light' ? 'Siempre en modo día.' : 'Siempre en modo noche.'}</div>
+      </div>
+    </section>
 
     <section><div class="section-head"><h2>Perfil</h2></div>
       <div class="card form-card">
@@ -518,6 +579,7 @@ function viewAjustes() {
       </div>
     </section>
 
+    <div class="about-brand"><svg class="app-logo"><use href="#logo-app"/></svg><div><div class="ab-name">Pauta</div><div class="ab-tag">Tu agenda por voz</div></div></div>
     <p class="about">Dictado: ${sr ? 'reconocimiento de voz del sistema disponible.' : 'usa el micrófono del teclado de iOS para dictar.'} Todo se guarda en este dispositivo. Pauta no tiene servidor ni cuentas.</p>
   `;
 }
@@ -786,7 +848,7 @@ function captureSheet() {
         <div class="ai-badge">${icon('spark')}${usedAI ? 'Interpretado con Claude' : 'Interpretado en tu iPhone'} · revisa y ajusta</div>
         ${parsed.some((p) => p.askDate) ? `<p class="sheet-lead">${parsed.filter((p) => p.askDate).length === 1 ? 'Un pendiente no tiene fecha' : `${parsed.filter((p) => p.askDate).length} pendientes no tienen fecha`}: elige para cuándo lo quieres tener. Si no eliges, queda para hoy.</p>` : ''}
         <div class="review" id="review">${parsed.map(rcard).join('')}</div>`
-        : `<div class="card empty"><span class="big">No encontré pendientes</span><span>Prueba con frases como <b>“tengo que…”</b>, una fecha o un monto.</span></div>`);
+        : `<div class="card empty">${emptyArt()}<span class="big">No encontré pendientes</span><span>Prueba con frases como <b>“tengo que…”</b>, una fecha o un monto.</span></div>`);
       setFooter(`<button class="btn ghost" id="cap-back">Editar texto</button><button class="btn primary" id="cap-save" ${parsed.length ? '' : 'disabled'}>Guardar ${parsed.length || ''}</button>`);
     };
     draw();
@@ -1403,6 +1465,20 @@ document.addEventListener('click', (e) => {
       a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
       return;
     }
+    case 'theme-toggle': {
+      const next = document.documentElement.dataset.eff === 'dark' ? 'light' : 'dark';
+      switchTheme(next, center(t));
+      if (ui.tab === 'ajustes') setTimeout(render, 760);
+      return;
+    }
+    case 'theme-set': {
+      const seg = t.closest('.seg-theme');
+      seg.style.setProperty('--i', THEMES.findIndex(([v]) => v === t.dataset.v));
+      seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
+      switchTheme(t.dataset.v, center(t));
+      setTimeout(render, 760);
+      return;
+    }
     case 'reset-game':
       return confirmSheet('Reiniciar puntos', 'Tus puntos, nivel, racha e insignias vuelven a cero. Tus tareas no cambian.', 'Reiniciar', () => { store.resetGame(); render(); toast('Puntos reiniciados'); });
     case 'reset':
@@ -1440,6 +1516,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { if
 /* ================= arranque ================= */
 
 store.seedIfNeeded();
+paintTheme(S().theme || 'auto');
+// la pantalla de bienvenida se retira sola
+setTimeout(() => document.getElementById('splash')?.remove(), 1800);
 const h = location.hash.slice(1);
 if (['agenda', 'pendientes', 'finanzas', 'ajustes'].includes(h)) ui.tab = h;
 render();

@@ -15,6 +15,7 @@ const defaults = () => ({
     apiKey: '',
     useAI: false,
     staleNudges: true,
+    theme: 'auto',
   },
   game: { log: [], badges: {}, dailyGoal: 3, nudges: {} },
   seeded: false,

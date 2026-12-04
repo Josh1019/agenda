@@ -649,3 +649,105 @@ header, .sheet .grab { touch-action: none; }
   .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats .sv { font-size: 22px; }
 }
+
+/* ================= v3: marca, tema y detalles ================= */
+
+/* fondo ambiental: tres luces suaves (una por agenda) que se mueven despacio */
+.app { position: relative; z-index: 1; }
+.aurora {
+  position: fixed; left: 0; right: 0; top: 0; height: 360px; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+  opacity: var(--aurora-o, .5); transition: opacity .6s;
+}
+:root[data-eff="dark"] { --aurora-o: .8; }
+.aurora i { position: absolute; width: 340px; height: 340px; border-radius: 50%; will-change: transform; }
+.aurora i:nth-child(1) { left: -110px; top: -190px; background: radial-gradient(circle, color-mix(in srgb, var(--work) 32%, transparent), transparent 68%); animation: drift-a 19s ease-in-out infinite alternate; }
+.aurora i:nth-child(2) { right: -130px; top: -170px; background: radial-gradient(circle, color-mix(in srgb, var(--personal) 26%, transparent), transparent 68%); animation: drift-b 23s ease-in-out infinite alternate; }
+.aurora i:nth-child(3) { left: 30%; top: -230px; background: radial-gradient(circle, color-mix(in srgb, var(--money) 24%, transparent), transparent 68%); animation: drift-c 27s ease-in-out infinite alternate; }
+@keyframes drift-a { to { transform: translate(90px, 50px) scale(1.15); } }
+@keyframes drift-b { to { transform: translate(-80px, 70px) scale(.9); } }
+@keyframes drift-c { to { transform: translate(-60px, 40px) scale(1.2); } }
+
+/* barra de estado legible en modo día (iOS pinta la hora en blanco) */
+@media (display-mode: standalone) {
+  :root[data-eff="light"] body::before {
+    content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 100; pointer-events: none;
+    height: calc(env(safe-area-inset-top, 0px) + 10px);
+    background: linear-gradient(rgba(14, 16, 23, .78), rgba(14, 16, 23, .38) 60%, rgba(14, 16, 23, 0));
+  }
+}
+
+/* cambio de tema: círculo que se expande */
+.theme-vt .view, .theme-vt .tabbar { view-transition-name: none; }
+.theme-vt::view-transition-old(root), .theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-vt::view-transition-old(root) { z-index: 1; }
+.theme-vt::view-transition-new(root) { z-index: 2; }
+
+/* botón sol/luna */
+.theme-btn .sunmoon { width: 21px; height: 21px; overflow: visible; }
+.sm-core, .sm-cut, .sm-rays { transform-box: view-box; transform-origin: 12px 12px; transition: transform .6s cubic-bezier(.3, 1.5, .5, 1), opacity .35s; }
+.sm-cut { transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
+:root[data-eff="light"] .sm-core { transform: scale(.6); }
+:root[data-eff="light"] .sm-cut { transform: translate(9px, -9px); }
+:root[data-eff="light"] .sm-rays { transform: rotate(0deg) scale(1); opacity: 1; }
+:root[data-eff="light"] .theme-btn { color: #D9822B; }
+:root[data-eff="dark"] .sm-rays { transform: rotate(-90deg) scale(.4); opacity: 0; }
+:root[data-eff="dark"] .theme-btn { color: #C9CEFF; }
+:root[data-eff="dark"] .sm-core { transform: rotate(-30deg); }
+.theme-btn:active .sunmoon { transform: rotate(-20deg) scale(.9); }
+.theme-btn .sunmoon { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* selector de apariencia con indicador deslizante */
+.seg-theme { position: relative; gap: 0; }
+.seg-theme .thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px;
+  background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 4px 12px -6px rgba(0, 0, 0, .2);
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .45s cubic-bezier(.3, 1.25, .45, 1);
+}
+.seg-theme button { position: relative; z-index: 1; height: 38px; }
+.seg-theme button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.seg-theme button svg { width: 17px; height: 17px; transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.seg-theme button[aria-pressed="true"] svg { transform: rotate(-15deg) scale(1.12); }
+
+/* marca */
+.brand-eyebrow { display: flex; align-items: center; gap: 6px; }
+.brand-glyph { width: 24px; height: 24px; color: var(--ink); margin: -6px -4px -6px -6px; }
+.about-brand { display: flex; align-items: center; gap: 14px; padding: 6px 4px 0; }
+.app-logo { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 10px 24px -10px rgba(20, 24, 60, .55); }
+.about-brand .ab-name { font: 600 19px/1.1 var(--f-ui); letter-spacing: -0.01em; }
+.about-brand .ab-tag { font: 400 16px/1.3 var(--f-num); font-style: italic; color: var(--ink-2); }
+
+/* pantalla de bienvenida: la P se dibuja y las barras "hablan" */
+#splash {
+  position: fixed; inset: 0; z-index: 300; background: var(--bg); pointer-events: none;
+  display: grid; place-items: center; align-content: center; gap: 10px;
+  animation: splash-out .5s 1.15s cubic-bezier(.4, 0, .2, 1) forwards;
+}
+.splash-mark { width: 112px; height: 112px; overflow: visible; }
+.sp-p { fill: none; stroke: var(--ink); stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: sp-draw .75s .05s cubic-bezier(.65, 0, .25, 1) forwards; }
+.sp-b { fill: none; stroke-width: 15; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transform: scaleY(0); animation: sp-talk .9s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.sp-b:nth-of-type(2) { animation-delay: .5s; }
+.sp-b:nth-of-type(3) { animation-delay: .58s; }
+.sp-b:nth-of-type(4) { animation-delay: .66s; }
+.splash-word { font: 400 30px/1 var(--f-num); font-style: italic; letter-spacing: .01em; opacity: 0; transform: translateY(6px); animation: sp-word .5s .55s cubic-bezier(.2, .9, .25, 1) forwards; }
+@keyframes sp-draw { to { stroke-dashoffset: 0; } }
+@keyframes sp-talk { 0% { transform: scaleY(0); } 35% { transform: scaleY(1.35); } 60% { transform: scaleY(.7); } 80% { transform: scaleY(1.12); } 100% { transform: scaleY(1); } }
+@keyframes sp-word { to { opacity: 1; transform: none; } }
+@keyframes splash-out { to { opacity: 0; transform: scale(1.06); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #splash { display: none; } }
+
+/* filas que entran en cascada */
+.view.animate .row, .view.animate .ev { animation: row-in .5s cubic-bezier(.2, .9, .25, 1) backwards; animation-delay: calc(var(--i, 0) * 32ms + 80ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+
+/* ilustración de estados vacíos */
+.empty-art { width: 108px; height: 108px; margin-bottom: 4px; overflow: visible; }
+.ea-orbit { fill: none; stroke: var(--line-2); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; }
+.ea-spin { transform-box: view-box; transform-origin: 60px 60px; animation: spin-slow 28s linear infinite, ea-in .8s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.ea-core { fill: var(--surface-2); transform-box: fill-box; transform-origin: center; animation: ea-pop .6s .1s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.ea-tick { fill: none; stroke: var(--ok); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: sp-draw .55s .45s cubic-bezier(.65, 0, .35, 1) forwards; }
+@keyframes ea-pop { from { transform: scale(.3); opacity: 0; } }
+@keyframes ea-in { from { transform: rotate(-120deg) scale(.6); opacity: 0; } }
+
+/* brillo sutil en el botón del micrófono */
+.mic-btn { background-image: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 55%); }
